@@ -3,7 +3,7 @@ message: "If you use SIR in your work, please cite the software (this record) an
 type: software
 title: "SIR: Isotonic Bliss Synergy Testing for Drug Combinations"
 abbreviation: "SIR"
-version: "0.2.2"
+version: "0.2.3"
 date-released: "2026-11-29"
 license: MIT
 doi: 10.5281/zenodo.20604671

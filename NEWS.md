@@ -1,3 +1,8 @@
+# SIR 0.2.3
+
+* `reproduce/`: Figure 2 panel F wraps the region-scan card onto three lines. No
+  change to the package or to any number.
+
 # SIR 0.2.2
 
 * `sir_sd_from_replicates()` gains `center_plates`: with `TRUE` it removes each

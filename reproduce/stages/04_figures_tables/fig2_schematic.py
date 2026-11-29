@@ -167,7 +167,7 @@ half = _st.t.ppf(0.975, blk.size - 1) * se_exc
 (ci_lo, ci_hi) = (mean_exc - half, mean_exc + half)
 called = np.sort(fam.p_tstd.values[(fam.q_tstd <= 0.05).values])
 assert called.size == n_bh and np.all(pf[:n_bh] == called)
-cards = [('Synergy anywhere?', f'${TSYM}$ vs. simulated\nexact Bliss: $p={res.p_tstd:.4f}$'), ('Where?', 'high-dose block with a\nsynergistic cell (exploratory)'), ('On average?', f'mean excess {mean_exc:.2f}\n(95% CI {ci_lo:.2f} to {ci_hi:.2f})'), ('How much killing?', f'activity {activity:.2f}\n(mean killing)'), ('Many matrices?', f'BH in the cell line:\n{n_bh} of {nf} called')]
+cards = [('Synergy anywhere?', f'${TSYM}$ vs. simulated\nexact Bliss: $p={res.p_tstd:.4f}$'), ('Where?', 'high-dose block\nwith a synergistic cell\n(exploratory)'), ('On average?', f'mean excess {mean_exc:.2f}\n(95% CI {ci_lo:.2f} to {ci_hi:.2f})'), ('How much killing?', f'activity {activity:.2f}\n(mean killing)'), ('Many matrices?', f'BH in the cell line:\n{n_bh} of {nf} called')]
 (cw, ch, cy0, gap, x0) = (0.172, 0.215, 0.03, 0.017, 0.035)
 fig.text(x0 - 0.02, cy0 + ch + 0.035, 'F.', fontweight='bold', fontsize=8.5)
 for (i, (q, ans)) in enumerate(cards):
@@ -176,7 +176,7 @@ for (i, (q, ans)) in enumerate(cards):
     fig.text(xl + cw / 2, cy0 + ch - 0.018, q, ha='center', va='top', fontsize=7, fontweight='bold', color='#1f3354')
     fig.text(xl + cw / 2, cy0 + 0.012, ans, ha='center', va='bottom', fontsize=6.6, color='0.15', linespacing=1.2)
     if i == 1:
-        rect = [xl + 0.03, cy0 + 0.078, cw - 0.06, 0.082]
+        rect = [xl + 0.03, cy0 + 0.098, cw - 0.06, 0.068]
     elif i in (2, 4):
         rect = [xl + 0.052, cy0 + 0.078, cw - 0.077, 0.082]
     elif i == 0:

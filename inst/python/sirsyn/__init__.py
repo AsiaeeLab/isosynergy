@@ -16,7 +16,7 @@ from .multiplicity import bh_qvalues, bh_reject, empirical_null  # noqa: E402
 from .result import FitResult, DataLog  # noqa: E402
 from . import simulate  # noqa: E402
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 __all__ = ["fit", "screen", "ScreenResult", "ParametricNoise", "NoiseBank", "SDCurve", "PlateVarianceTable",
            "oneil_sd_curve", "sd_curve_from_replicates", "plate_shift_from_replicates", "check_sd_curve", "seed_for", "bh_qvalues", "bh_reject", "empirical_null",
            "FitResult", "DataLog", "simulate"]
