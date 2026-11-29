@@ -67,3 +67,15 @@ test_that("sir_check_noise compares replicate spread with the curve", {
   chk2 <- sir_check_noise(Y, sir_noise_parametric(sd = 0.1))
   expect_true(all(chk2$ratio < 0.6))
 })
+
+test_that("center_plates separates the plate shift from the within-plate SD", {
+  skip_without_python()
+  set.seed(7)
+  Y <- array(0.6 + 0.05 * rnorm(400 * 4 * 25), c(400, 4, 5, 5))
+  shift <- 0.03 * rnorm(400 * 4)
+  for (s in 1:400) for (r in 1:4) Y[s, r, 2:5, 2:5] <- Y[s, r, 2:5, 2:5] + shift[(s - 1) * 4 + r]
+  expect_lt(abs(sir_plate_shift_from_replicates(Y) - 0.03), 0.005)
+  curve <- sir_sd_from_replicates(Y, center_plates = TRUE)
+  chk <- sir_check_noise(Y, curve, n_bins = 2L, center_plates = TRUE)
+  expect_true(all(abs(chk$ratio - 1) < 0.05))
+})

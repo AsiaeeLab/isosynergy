@@ -8,7 +8,8 @@ sir_sd_from_replicates(
   Y,
   n_bins = 13L,
   min_wells = 20L,
-  wells = c("combination", "all")
+  wells = c("combination", "all"),
+  center_plates = FALSE
 )
 }
 \arguments{
@@ -19,6 +20,14 @@ sir_sd_from_replicates(
 \item{min_wells}{Minimum number of wells per retained bin.}
 
 \item{wells}{Use combination wells or all non-control wells with replicate spread.}
+
+\item{center_plates}{If \code{TRUE}, remove each replicate plate's shift (the mean
+deviation of its combination wells from the replicate mean) before
+estimating the curve. The curve is then the within-plate SD, and the plate
+shift from \code{\link[=sir_plate_shift_from_replicates]{sir_plate_shift_from_replicates()}} can be added as
+\code{plate_shift_sd} in \code{\link[=sir_noise_parametric]{sir_noise_parametric()}} without counting it twice. If
+\code{FALSE} (the default), the curve already contains the plate shift as
+independent well noise; do not add \code{plate_shift_sd} to it.}
 }
 \value{
 A Python SD curve for \code{\link[=sir_noise_parametric]{sir_noise_parametric()}} or \code{\link[=sir_noise_bank]{sir_noise_bank()}}.

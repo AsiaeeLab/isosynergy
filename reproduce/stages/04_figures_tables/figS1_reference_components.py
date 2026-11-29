@@ -116,7 +116,7 @@ def main():
     ax.set_xticklabels(['0', '0.1', '0.25', '0.5'])
     ax.set_xlim(-0.03, 0.53)
     ax.set_ylim(0, 0.3)
-    ax.set_xlabel('Plate shift, $\\tau/\\sigma$')
+    ax.set_xlabel('Plate shift, $\\tau_p/\\sigma$')
     ax.set_ylabel('Rejection rate at exact Bliss')
     h = [Line2D([], [], color=ST.COL['tstd'], marker='o', ms=3.6, lw=1.0), Line2D([], [], color=LIGHT, marker='s', ms=3.6, lw=1.0)]
     lab = ['Exact curves ($m_s=\\infty$)', '$m_s=4$, curves redrawn']

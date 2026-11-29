@@ -324,3 +324,18 @@ def test_design_p_warnings_and_sd_check():
     R = sim.simulate(mu, nz, "S", 200, np.random.default_rng(2), m=4)
     rows = S.check_sd_curve(R, nz.sd)
     assert rows and all(0.8 < r["ratio"] < 1.25 for r in rows)
+
+
+def test_plate_shift_split_from_replicates():
+    rng = np.random.default_rng(7)
+    S_, m, tau_p, s_w = 400, 4, 0.03, 0.05
+    Y = 0.6 + s_w * rng.standard_normal((S_, m, 5, 5))
+    Y[:, :, 1:, 1:] += tau_p * rng.standard_normal((S_, m, 1, 1))
+    assert abs(S.plate_shift_from_replicates(Y) - tau_p) < 0.004
+    total = float(S.sd_curve_from_replicates(Y)(np.array([0.6]))[0])
+    within = float(S.sd_curve_from_replicates(Y, center_plates=True)(np.array([0.6]))[0])
+    assert abs(total - np.hypot(s_w, tau_p)) < 0.003
+    assert abs(within - s_w) < 0.003
+    curve = S.sd_curve_from_replicates(Y, center_plates=True)
+    rows = S.check_sd_curve(Y, curve, n_bins=2, center_plates=True)
+    assert all(abs(r["ratio"] - 1) < 0.05 for r in rows)

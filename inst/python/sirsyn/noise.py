@@ -72,17 +72,56 @@ def oneil_sd_curve():
     return SDCurve("table", kv=ONEIL_KV, ks=ONEIL_KS)
 
 
-def sd_curve_from_replicates(Y, n_bins=13, min_wells=20, wells="combination"):
-    """Pooled single-replicate SD of viability by mean viability from replicate sets.
-    Y: (S, m, I, J) replicate plates (m >= 2). Wells are binned by their replicate mean into n_bins
-    quantile bins; each knot is (mean of the bin's well means, sqrt of the mean within-well variance).
-    wells: 'combination' (interior only) or 'all' (every non-control well with replicate spread)."""
+def _plate_offsets(Y):
+    """Shift of each replicate plate's combination wells from the set mean, (S, m)."""
+    C = np.asarray(Y, float)[:, :, 1:, 1:]
+    dev = C - np.nanmean(C, 1, keepdims=True)
+    return np.nanmean(dev.reshape(C.shape[0], C.shape[1], -1), 2)
+
+
+def plate_shift_from_replicates(Y):
+    """Moment estimate of tau_p, the SD of a shift shared by the combination wells of one plate and drawn
+    independently for each plate, from replicate sets Y (S, m, I, J), m >= 2.
+    With n combination wells per plate, the variance of the plate means across replicates is tau_p^2 + s_w^2 / n,
+    and the mean across wells of the variance of a well across replicates is tau_p^2 + s_w^2, so
+    tau_p^2 = {n Var(plate mean) - mean Var(well)} / (n - 1), pooled over sets and truncated at zero.
+    This is the plate component `plate_shift_sd`. An offset shared by all replicate plates of a set is not
+    estimable from the set and is not included."""
     Y = np.asarray(Y, float)
     if Y.ndim != 4 or Y.shape[1] < 2:
         raise ValueError("Y must be (S, m, I, J) with m >= 2")
+    C = Y[:, :, 1:, 1:]
+    n = np.sum(np.all(np.isfinite(C), 1), axis=(1, 2)).astype(float)
+    pm = np.nanmean(C.reshape(C.shape[0], C.shape[1], -1), 2)
+    v_mean = np.nanvar(pm, 1, ddof=1)
+    v_well = np.nanmean(np.nanvar(C, 1, ddof=1).reshape(C.shape[0], -1), 1)
+    ok = (n >= 2) & np.isfinite(v_mean) & np.isfinite(v_well)
+    est = (n[ok] * v_mean[ok] - v_well[ok]) / (n[ok] - 1.0)
+    return float(np.sqrt(max(np.mean(est), 0.0))) if est.size else 0.0
+
+
+def sd_curve_from_replicates(Y, n_bins=13, min_wells=20, wells="combination", center_plates=False):
+    """Pooled single-replicate SD of viability by mean viability from replicate sets.
+    Y: (S, m, I, J) replicate plates (m >= 2). Wells are binned by their replicate mean into n_bins
+    quantile bins; each knot is (mean of the bin's well means, sqrt of the mean within-well variance).
+    wells: 'combination' (interior only) or 'all' (every non-control well with replicate spread).
+    The variance of a well across replicate plates includes the plate shift tau_p^2. With center_plates=True
+    each plate's shift (`_plate_offsets`) is removed from its combination wells first, so the curve is the
+    within-plate SD s_w(m) and tau_p (`plate_shift_from_replicates`) can be added as `plate_shift_sd` without
+    counting the shift twice. With center_plates=False the curve already contains tau_p^2; do not add a
+    plate shift on top of it."""
+    Y = np.asarray(Y, float)
+    if Y.ndim != 4 or Y.shape[1] < 2:
+        raise ValueError("Y must be (S, m, I, J) with m >= 2")
+    corr = 1.0
+    if center_plates:
+        Y = Y.copy()
+        Y[:, :, 1:, 1:] -= _plate_offsets(Y)[:, :, None, None]
+        n = (Y.shape[2] - 1) * (Y.shape[3] - 1)
+        corr = n / (n - 1.0) if n > 1 else 1.0
     sub = Y[:, :, 1:, 1:] if wells == "combination" else Y
     mean = np.nanmean(sub, 1).ravel()
-    var = np.nanvar(sub, 1, ddof=1).ravel()
+    var = corr * np.nanvar(sub, 1, ddof=1).ravel()
     ok = np.isfinite(mean) & np.isfinite(var)
     if wells != "combination":
         ok &= var > 0
@@ -102,7 +141,7 @@ def sd_curve_from_replicates(Y, n_bins=13, min_wells=20, wells="combination"):
     return SDCurve("table", kv=kv[keep], ks=ks[keep])
 
 
-def check_sd_curve(Y, sd, n_bins=10, min_wells=20, wells="combination"):
+def check_sd_curve(Y, sd, n_bins=10, min_wells=20, wells="combination", center_plates=False):
     """Diagnostic for an SD curve: compare the replicate spread of wells with the SD the curve predicts.
     Y: (S, m, I, J) replicate plates (m >= 2), for example from the screen being analyzed or from a pilot.
     sd: the SD curve to check (an SDCurve, or a noise model's .sd). Wells are binned by their replicate mean
@@ -110,17 +149,25 @@ def check_sd_curve(Y, sd, n_bins=10, min_wells=20, wells="combination"):
     pooled single-replicate SD, the root mean of the curve's variance at the wells' means, and their ratio.
     Use replicate sets that were not used to estimate the curve. Ratios far from 1 in bins that hold many of
     the analyzed wells suggest the curve is misspecified there (0.8 to 1.25 is a heuristic band, not a
-    calibration threshold). The control and wells without replicate spread (copied design-P edges) are excluded."""
+    calibration threshold). The control and wells without replicate spread (copied design-P edges) are excluded.
+    center_plates=True removes each plate's shift first, as in sd_curve_from_replicates; use it to check a
+    within-plate curve estimated with center_plates=True."""
     Y = np.asarray(Y, float)
     if Y.ndim != 4 or Y.shape[1] < 2:
         raise ValueError("Y must be (S, m, I, J) with m >= 2")
+    corr = 1.0
+    if center_plates:
+        Y = Y.copy()
+        Y[:, :, 1:, 1:] -= _plate_offsets(Y)[:, :, None, None]
+        n = (Y.shape[2] - 1) * (Y.shape[3] - 1)
+        corr = n / (n - 1.0) if n > 1 else 1.0
     if wells == "combination":
         sub = Y[:, :, 1:, 1:]
     else:
         sub = Y.copy()
         sub[:, :, 0, 0] = np.nan
     mean = np.nanmean(sub, 1).ravel()
-    var = np.nanvar(sub, 1, ddof=1).ravel()
+    var = corr * np.nanvar(sub, 1, ddof=1).ravel()
     ok = np.isfinite(mean) & np.isfinite(var)
     if wells != "combination":
         ok &= var > 0

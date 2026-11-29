@@ -9,7 +9,8 @@ sir_check_noise(
   curve,
   n_bins = 10L,
   min_wells = 20L,
-  wells = c("combination", "all")
+  wells = c("combination", "all"),
+  center_plates = FALSE
 )
 }
 \arguments{
@@ -23,6 +24,10 @@ or a noise model from \code{\link[=sir_noise_parametric]{sir_noise_parametric()}
 \item{min_wells}{Minimum number of wells per retained bin.}
 
 \item{wells}{Use combination wells or all non-control wells with replicate spread.}
+
+\item{center_plates}{If \code{TRUE}, remove each plate's shift before comparing;
+use it to check a within-plate curve from
+\code{sir_sd_from_replicates(..., center_plates = TRUE)}.}
 }
 \value{
 A data frame with one row per bin: \code{mean_viability}, \code{n_wells},

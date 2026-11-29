@@ -58,15 +58,42 @@ sir_noise_parametric <- function(model = c("additive", "lognormal", "constant_cv
 #' @param n_bins Number of quantile bins of mean viability.
 #' @param min_wells Minimum number of wells per retained bin.
 #' @param wells Use combination wells or all non-control wells with replicate spread.
+#' @param center_plates If `TRUE`, remove each replicate plate's shift (the mean
+#'   deviation of its combination wells from the replicate mean) before
+#'   estimating the curve. The curve is then the within-plate SD, and the plate
+#'   shift from [sir_plate_shift_from_replicates()] can be added as
+#'   `plate_shift_sd` in [sir_noise_parametric()] without counting it twice. If
+#'   `FALSE` (the default), the curve already contains the plate shift as
+#'   independent well noise; do not add `plate_shift_sd` to it.
 #' @return A Python SD curve for [sir_noise_parametric()] or [sir_noise_bank()].
 #' @export
 sir_sd_from_replicates <- function(Y, n_bins = 13L, min_wells = 20L,
-                                   wells = c("combination", "all")) {
+                                   wells = c("combination", "all"),
+                                   center_plates = FALSE) {
   Y <- .sir_array(Y, 4L)
   .sir_python()$sd_curve_from_replicates(Y,
     n_bins = .sir_number(n_bins, "n_bins", 2, .Machine$integer.max, TRUE),
     min_wells = .sir_number(min_wells, "min_wells", 1, .Machine$integer.max, TRUE),
-    wells = match.arg(wells))
+    wells = match.arg(wells), center_plates = isTRUE(center_plates))
+}
+
+#' Estimate the Plate Shift from Replicate Plates
+#'
+#' Moment estimate of `tau_p`, the SD of a shift shared by the combination
+#' wells of one plate and drawn independently for each replicate plate. With
+#' `n` combination wells, the variance of the plate means across replicates is
+#' `tau_p^2 + s_w^2 / n` and the mean variance of a well across replicates is
+#' `tau_p^2 + s_w^2`, so `tau_p^2 = (n * var(plate mean) - mean var(well)) /
+#' (n - 1)`, pooled over sets and truncated at zero. The result is the
+#' `plate_shift_sd` of [sir_noise_parametric()]. An offset shared by all
+#' replicate plates of an experiment is not estimable from one experiment and
+#' is not part of this estimate.
+#' @inheritParams sir_sd_from_replicates
+#' @return A nonnegative number.
+#' @export
+sir_plate_shift_from_replicates <- function(Y) {
+  Y <- .sir_array(Y, 4L)
+  reticulate::py_to_r(.sir_python()$plate_shift_from_replicates(Y))
 }
 
 #' Noise Bank from Replicate Residuals
@@ -122,17 +149,20 @@ sir_plate_variance <- function(Y, groups, n_folds = 2L) {
 #' @param curve An SD curve from [sir_sd_curve()] or [sir_sd_from_replicates()],
 #'   or a noise model from [sir_noise_parametric()] or [sir_noise_bank()].
 #' @param n_bins Number of quantile bins of mean viability.
+#' @param center_plates If `TRUE`, remove each plate's shift before comparing;
+#'   use it to check a within-plate curve from
+#'   `sir_sd_from_replicates(..., center_plates = TRUE)`.
 #' @return A data frame with one row per bin: `mean_viability`, `n_wells`,
 #'   `observed_sd`, `model_sd` and `ratio`.
 #' @export
 sir_check_noise <- function(Y, curve, n_bins = 10L, min_wells = 20L,
-                            wells = c("combination", "all")) {
+                            wells = c("combination", "all"), center_plates = FALSE) {
   Y <- .sir_array(Y, 4L)
   sd <- if (reticulate::py_has_attr(curve, "sd")) curve$sd else curve
   rows <- .sir_python()$check_sd_curve(Y, sd,
     n_bins = .sir_number(n_bins, "n_bins", 2, .Machine$integer.max, TRUE),
     min_wells = .sir_number(min_wells, "min_wells", 1, .Machine$integer.max, TRUE),
-    wells = match.arg(wells))
+    wells = match.arg(wells), center_plates = isTRUE(center_plates))
   rows <- reticulate::py_to_r(rows)
   if (!length(rows)) stop("no bin has min_wells wells; lower min_wells or n_bins.", call. = FALSE)
   do.call(rbind, lapply(rows, as.data.frame))

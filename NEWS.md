@@ -1,3 +1,18 @@
+# SIR 0.2.2
+
+* `sir_sd_from_replicates()` gains `center_plates`: with `TRUE` it removes each
+  replicate plate's shift before estimating the SD curve, so the curve is the
+  within-plate SD. The default curve contains the plate shift as independent
+  well noise and should not be combined with `plate_shift_sd`.
+* New `sir_plate_shift_from_replicates()` (Python `plate_shift_from_replicates()`)
+  estimates the per-plate shift SD `tau_p` from the spread of plate means, for
+  `plate_shift_sd`. `sir_check_noise()` gains `center_plates` to check a
+  within-plate curve.
+* `reproduce/`: Table S12 reports the paired difference in power between the
+  isotonic statistic and the raw positive part with its Monte Carlo SE;
+  localization counts tied maxima of the excess map fractionally and records
+  ties. Rejection rates are unchanged.
+
 # SIR 0.2.1
 
 * `sir_fit()` and `sir_screen()` now warn in design P when the reported

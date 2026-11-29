@@ -54,6 +54,10 @@ column holding the single agents. A replicate stack has dimensions
 [0, 1]. The noise model should describe the assay; `sir_sd_from_replicates()` and
 `sir_noise_bank()` build one from replicate plates, and `sir_check_noise()` compares
 the replicate spread of wells with the SD a curve predicts, by bins of mean viability.
+The spread of a well across replicate plates includes the plate shift. To model the
+shift once, as a shift shared by the wells of a plate, estimate the within-plate curve
+with `sir_sd_from_replicates(Y, center_plates = TRUE)` and the shift SD with
+`sir_plate_shift_from_replicates(Y)`, and pass the latter as `plate_shift_sd`.
 The test is calibrated only when the noise model is correctly specified. In design P,
 `sir_fit()` warns when the reported single-agent curves are treated as exact
 (`sa_replicates` not given) and when a parametric reference has no plate shift,

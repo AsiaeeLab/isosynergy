@@ -84,7 +84,7 @@ def main():
     lines.append('Power per matrix, curves redrawn & ' + ' & '.join((f3(v('power_per_matrix', m)) for m in MS)) + f" & {f3(v('power_per_matrix', np.inf))}" + '\\\\')
     lines.append('Power after BH, curves redrawn & ' + ' & '.join((f3(v('power_bh', m)) for m in MS)) + ' & \\\\')
     lines.append('\\midrule')
-    lines.append('\\multicolumn{5}{@{}l}{Plate shift, exact curves: $\\tau/\\sigma=$ 0, 0.1, 0.25, 0.5}\\\\')
+    lines.append('\\multicolumn{5}{@{}l}{Plate shift, exact curves: $\\tau_p/\\sigma=$ 0, 0.1, 0.25, 0.5}\\\\')
     lines.append('Shift omitted from the reference & ' + ' & '.join((f3(v('shift_tstd_without_msinf', r)) for r in (0.0, 0.1, 0.25, 0.5))) + '\\\\')
     lines.append('Shift in the reference & ' + ' & '.join((f3(v('shift_tstd_with_msinf' if r > 0 else 'shift_tstd_without_msinf', r)) for r in (0.0, 0.1, 0.25, 0.5))) + '\\\\')
     lines += ['\\bottomrule', '\\end{tabular}']

@@ -65,6 +65,21 @@ def analyze(Y, nz, design, seed, B=399, n_std=200):
                 p_rawmax=tail_p(obs[1], ref[:, 1]), iso_map=em, raw_map=zr)
 
 
+def loc_share(m, syn, tol=1e-9):
+    """Share of the cells attaining the maximum of the excess map that are synergistic (ties counted fractionally).
+    Computed on every simulated matrix, significant or not."""
+    m = np.asarray(m, float)
+    ok = np.isfinite(m)
+    top = ok & (m >= np.max(m[ok]) - tol)
+    return float(syn[top].mean())
+
+
+def n_top(m, tol=1e-9):
+    m = np.asarray(m, float)
+    ok = np.isfinite(m)
+    return int(np.sum(ok & (m >= np.max(m[ok]) - tol)))
+
+
 def job(args):
     (part, design, I, surf, cond, start, n, chunk_tag) = args
     ds = mc.data_seed(chunk_tag, design, I, surf, cond, 'C', start)
@@ -86,10 +101,10 @@ def job(args):
         row = dict(t=t, start=start, p_tstd=out['p_tstd'], p_scan=out['p_scan'], p_rawpos=out['p_rawpos'],
                    p_rawmax=out['p_rawmax'])
         if syn.any() and part == 'power':
-            im = np.where(np.isfinite(out['iso_map']), out['iso_map'], -np.inf)
-            rm = np.where(np.isfinite(out['raw_map']), out['raw_map'], -np.inf)
-            row['loc_iso'] = bool(syn.ravel()[int(np.argmax(im))])
-            row['loc_raw'] = bool(syn.ravel()[int(np.argmax(rm))])
+            row['loc_iso'] = loc_share(out['iso_map'], syn)
+            row['loc_raw'] = loc_share(out['raw_map'], syn)
+            row['ties_iso'] = n_top(out['iso_map']) > 1
+            row['ties_raw'] = n_top(out['raw_map']) > 1
         rows.append(row)
     df = pd.DataFrame(rows)
     (df['part'], df['design'], df['I'], df['surface'], df['cond']) = (part, design, I, surf, cond)
@@ -129,6 +144,10 @@ def main():
                  rawpos=('p_rawpos', lambda p: np.mean(p <= al)), rawmax=('p_rawmax', lambda p: np.mean(p <= al)),
                  loc_iso=('loc_iso', 'mean') if 'loc_iso' in res else ('t', 'size'),
                  loc_raw=('loc_raw', 'mean') if 'loc_raw' in res else ('t', 'size')).reset_index()
+    d = ((res.p_tstd <= al).astype(float) - (res.p_rawpos <= al).astype(float)).rename('d')
+    pair = pd.concat([res[['part', 'design', 'surface', 'cond']], d], axis=1).groupby(['part', 'design', 'surface', 'cond']).d
+    summ = summ.merge(pd.DataFrame({'diff_pos': pair.mean(), 'se_diff_pos': pair.std(ddof=1) / np.sqrt(pair.size())}).reset_index(),
+                      on=['part', 'design', 'surface', 'cond'])
     summ.to_csv(os.path.join(mc.RESDIR, 'raw_benchmark_summary.csv'), index=False)
     print(summ.to_string(), flush=True)
     print(f'wrote {f}: {len(res)} rows, {time.time() - t0:.0f} s', flush=True)
