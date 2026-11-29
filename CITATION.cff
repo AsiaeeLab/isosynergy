@@ -43,8 +43,8 @@ authors:
     affiliation: "Department of Biostatistics, Data Science, and Epidemiology, Georgia Cancer Center, Augusta University, Augusta, GA, USA"
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.24662708
-    description: "Versioned DOI of SIR 0.2.2 on Zenodo."
+    value: 10.5281/zenodo.24663255
+    description: "Versioned DOI of SIR 0.2.3 on Zenodo."
   - type: doi
     value: 10.5281/zenodo.23302266
     description: "Per-unit DrugCombDB results (dataset version 2.0.0) on Zenodo."
